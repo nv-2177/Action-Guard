@@ -1,0 +1,106 @@
+/* ActionGuard dashboard (light theme; prebuilt minified Tailwind CSS in tailwind.min.css).
+   The palette is defined ONCE here as RGB triplets; index.html's Tailwind config maps every colour
+   name to these variables and the SVG graphs read them through style="fill: rgb(var(--x))".
+   tests/test_frontend.py parses this block to check every text colour pair is >= 4.5:1. */
+:root {
+    /* Neutrals */
+    --ink: 11 15 20;               /* #0B0F14  header, footer, primary buttons, dark panels */
+    --canvas: 245 247 250;         /* #F5F7FA  page background */
+    /* Brand: links, active tab, focus ring, charts' neutral series */
+    --brand: 61 90 128;            /* #3D5A80 */
+    --brand-2: 74 111 165;         /* #4A6FA5 */
+    --brand-tint: 238 242 247;     /* #EEF2F7 */
+    --brand-line: 184 200 220;     /* #B8C8DC */
+    --brand-soft: 143 167 198;     /* #8FA7C6  brand text on ink only */
+    /* Status colours only. *-text is the shade used for text (>= 4.5:1 on white and on its tint). */
+    --danger: 198 40 40;           /* #C62828  BLOCK / CRITICAL */
+    --danger-text: 198 40 40;      /* #C62828 */
+    --danger-tint: 251 236 236;    /* #FBECEC */
+    --danger-line: 239 183 183;    /* #EFB7B7 */
+    --high: 230 81 0;              /* #E65100  CONTAIN / HIGH / tainted */
+    --high-text: 166 60 0;         /* #A63C00 */
+    --high-tint: 253 240 231;      /* #FDF0E7 */
+    --high-line: 247 196 160;      /* #F7C4A0 */
+    --caution: 183 121 31;         /* #B7791F  ESCALATE / MEDIUM / pending */
+    --caution-text: 127 83 16;     /* #7F5310 */
+    --caution-tint: 251 244 230;   /* #FBF4E6 */
+    --caution-line: 236 211 160;   /* #ECD3A0 */
+    --ok: 46 125 50;               /* #2E7D32  ALLOW / LOW / verified / recovered */
+    --ok-text: 46 125 50;          /* #2E7D32 */
+    --ok-tint: 237 245 238;        /* #EDF5EE */
+    --ok-line: 182 216 184;        /* #B6D8B8 */
+    /* Slate greys for SVG strokes and fills (the same values as Tailwind's slate scale) */
+    --slate-50: 248 250 252;
+    --slate-200: 226 232 240;
+    --slate-300: 203 213 225;
+    --slate-400: 148 163 184;
+    --slate-600: 71 85 105;
+    --slate-700: 51 65 85;
+
+    --focus: rgb(var(--brand-2));  /* >= 3:1 against white, the canvas and ink */
+}
+
+body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background-color: rgb(var(--canvas));
+    color: rgb(var(--ink));
+    -webkit-font-smoothing: antialiased;
+}
+.font-mono { font-family: 'JetBrains Mono', monospace; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Header navigation: fits at >= 1024px; below that it scrolls horizontally with a fade at the edges */
+.nav-scroll { min-width: 0; }
+@media (max-width: 1023.98px) {
+    .nav-scroll {
+        overflow-x: auto; scrollbar-width: none;
+        -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 28px), transparent 100%);
+                mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 28px), transparent 100%);
+    }
+    .nav-scroll::-webkit-scrollbar { display: none; }
+}
+
+/* Graph animations: flowing dashed edges, pulse ring on stopped nodes */
+@keyframes dashFlow { to { stroke-dashoffset: -24; } }
+.animate-flow { stroke-dasharray: 6 6; animation: dashFlow 1s linear infinite; }
+@keyframes pulseRing {
+    0% { transform: scale(0.95); opacity: 0.7; }
+    70% { transform: scale(1.25); opacity: 0; }
+    100% { transform: scale(1.25); opacity: 0; }
+}
+.pulse-ring { animation: pulseRing 2s cubic-bezier(0.24, 0, 0.38, 1) infinite; transform-box: fill-box; transform-origin: center; }
+
+/* Subtle scrollbar (slate greys) */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #F1F5F9; }
+::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+[hidden] { display: none !important; }
+
+/* ---------- Accessibility ---------- */
+.sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.skip-link {
+    position: absolute; left: 12px; top: -60px; z-index: 100;
+    background: rgb(var(--ink)); color: #ffffff; padding: 8px 14px; border-radius: 8px;
+    font-size: 14px; font-weight: 600; text-decoration: none;
+}
+.skip-link:focus { top: 12px; }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+main:focus { outline: none; }
+
+/* Graph nodes are focusable <g role="button">: show focus on the circle and label pill */
+.g-node { cursor: pointer; outline: none; }
+.g-node:focus-visible .node-core { stroke: var(--focus); stroke-width: 4; }
+.g-node:focus-visible .node-pill { stroke: var(--focus); stroke-width: 2; }
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-flow, .pulse-ring, .animate-pulse { animation: none !important; }
+    .pulse-ring { display: none; }
+    *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+}

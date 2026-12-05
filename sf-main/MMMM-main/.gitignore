@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+actionguard/data/actionguard.db
+.pytest_cache/
+actionguard/data/actionguard.db-*
+.coverage
+.coverage.*
+htmlcov/
+reference/
+node_modules/
+coverage.xml
+.mypy_cache/
+.ruff_cache/
+.env

@@ -1,0 +1,65 @@
+# Test, build, push to Artifact Registry, and deploy to Cloud Run, in one command:
+#   gcloud builds submit --config cloudbuild.yaml
+# One-time setup (Artifact Registry repo, secrets, IAM) is in README.md, "Google Cloud Architecture".
+#
+# Secrets never appear in this file or the image:
+#   actionguard-secret          -> ACTIONGUARD_SECRET (HMAC key for tokens, intent anchors and the ledger head;
+#                                  32+ bytes; required: ENV=production refuses to start without it)
+#   gemini-api-key              -> GEMINI_API_KEY     (optional second-opinion injection detector)
+#   actionguard-admin-password  -> read by the app from Secret Manager at startup (bootstrap admin sign-in)
+#   actionguard-demo-passcode   -> read by the app from Secret Manager at startup (optional gate on demo sign-in)
+substitutions:
+  _REGION: us-central1
+  _REPO: actionguard
+  _SERVICE: actionguard
+  _IMAGE: ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/${_SERVICE}:${BUILD_ID}
+
+steps:
+  - id: test
+    name: python:3.13-slim
+    entrypoint: sh
+    args:
+      - -c
+      - pip install -q -r requirements-dev.txt && python -m pytest -q -m "unit or api" --cov=actionguard/backend --cov-fail-under=96
+
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_IMAGE}", "."]
+    waitFor: ["test"]
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: ["push", "${_IMAGE}"]
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_IMAGE}
+      - --region=${_REGION}
+      - --no-allow-unauthenticated          # IAM in front of the app's own bearer tokens (demo sign-in is on)
+      - --max-instances=1                   # SQLite lives in the instance; one instance keeps one audit log
+      - --cpu=1
+      - --memory=512Mi
+      - --set-env-vars=GOOGLE_CLOUD_PROJECT=${PROJECT_ID},ENV=production,ACTIONGUARD_TRUST_PROXY=1,ACTIONGUARD_DEMO_AUTH=1
+      - --set-secrets=ACTIONGUARD_SECRET=actionguard-secret:latest,GEMINI_API_KEY=gemini-api-key:latest,ACTIONGUARD_DEMO_PASSCODE=actionguard-demo-passcode:latest
+
+  - id: smoke
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: sh
+    args:
+      - -c
+      - |
+        URL=$(gcloud run services describe ${_SERVICE} --region=${_REGION} --format='value(status.url)')
+        TOKEN=$(gcloud auth print-identity-token --audiences="$$URL")
+        curl -fsS -H "Authorization: Bearer $$TOKEN" "$$URL/health"
+
+images:
+  - ${_IMAGE}
+
+options:
+  dynamicSubstitutions: true             # lets _IMAGE use _REGION, _REPO and _SERVICE
+  logging: CLOUD_LOGGING_ONLY

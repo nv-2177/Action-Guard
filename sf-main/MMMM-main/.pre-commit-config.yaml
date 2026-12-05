@@ -1,0 +1,35 @@
+# pre-commit install  # then these run on every commit; `pre-commit run --all-files` runs them once
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: detect-private-key
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff
+        entry: .venv/bin/python -m ruff check
+        language: system
+        types: [python]
+      - id: mypy
+        name: mypy --strict
+        entry: .venv/bin/python -m mypy
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: eslint
+        name: eslint (dashboard)
+        entry: npx eslint --config actionguard/frontend/eslint.config.js
+        language: system
+        files: ^actionguard/frontend/src/.*\.js$
+      - id: assets
+        name: dashboard bundle and asset hashes are current
+        entry: .venv/bin/python scripts/stamp_assets.py --check
+        language: system
+        files: ^actionguard/frontend/
+        pass_filenames: false
